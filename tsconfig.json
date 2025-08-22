@@ -13,6 +13,8 @@
     "isolatedModules": true,
     "strictNullChecks": true,
     "strict": true,
+    "declaration": true,
+    "allowSyntheticDefaultImports": true,
     "lib": [
       "DOM",
       "ES5",
