@@ -1,0 +1,12 @@
+{
+	"id": "focus-suite",
+	"name": "Focus Suite",
+	"version": "1.0.0",
+	"main": "main.js",
+	"minAppVersion": "0.15.0",
+	"description": "Plugin for managing projects and tasks, integrates with the task plugin.",
+	"author": "SkyWa7ch3r (Joel Dunstan)",
+	"authorUrl": "https://github.com/SkyWa7ch3r",
+	"fundingUrl": "It's free, idk what you want me to do about that",
+	"isDesktopOnly": false
+}
