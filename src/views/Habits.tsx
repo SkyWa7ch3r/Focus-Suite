@@ -1,4 +1,8 @@
-import React from 'react';
+import { IconName, ItemView, WorkspaceLeaf } from 'obsidian';
+import React, { StrictMode } from 'react';
+import { Root, createRoot } from 'react-dom/client';
+
+export const VIEW_TYPE_HABIT = 'habit-view';
 
 export function HabitTracker() {
   return (
@@ -10,3 +14,35 @@ export function HabitTracker() {
     </div>
   );
 };
+export class HabitView extends ItemView {
+  root: Root | null = null;
+
+  constructor(leaf: WorkspaceLeaf) {
+    super(leaf);
+  }
+
+  getViewType() {
+    return VIEW_TYPE_HABIT;
+  }
+
+  getDisplayText() {
+    return 'Focus-Suite: Habit Tracker';
+  }
+
+  getIcon(): IconName {
+    return 'focus';
+  }
+
+  async onOpen() {
+    this.root = createRoot(this.contentEl);
+    this.root.render(
+      <StrictMode>
+        <HabitTracker />
+      </StrictMode>
+    );
+  }
+
+  async onClose() {
+    this.root?.unmount();
+  }
+}

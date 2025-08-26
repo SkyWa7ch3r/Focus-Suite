@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+.focus-suite-nav button {
+    all: unset;
+
+    @apply inline-flex items-center justify-center cursor-pointer bg-white rounded-lg drop-shadow-xs drop-shadow-white p-2 min-w-24 text-gray-900 active:scale-95 hover:scale-105;
+}

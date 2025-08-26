@@ -1,7 +1,12 @@
-import { App, Editor, ItemView, WorkspaceLeaf, MarkdownView, Modal, Notice, Plugin, PluginSettingTab, Setting } from 'obsidian';
-import { StrictMode } from 'react';
-import { Root, createRoot } from 'react-dom/client';
-import { HabitTracker } from './views/Habits'
+import { App, Editor, WorkspaceLeaf, MarkdownView, Modal, Notice, Plugin, PluginSettingTab, Setting } from 'obsidian';
+import { HabitView, VIEW_TYPE_HABIT } from './views/Habits'
+import { HomeView, VIEW_TYPE_HOME } from './views/Home';
+import { KanbanView, VIEW_TYPE_KANBAN } from './views/Kanban';
+import { CalendarView, VIEW_TYPE_CALENDAR } from './views/Calendar';
+import { TimelineView, VIEW_TYPE_TIMELINE } from './views/Timeline';
+import { GanttView, VIEW_TYPE_GANTT } from './views/GanttChart';
+import { TableView, VIEW_TYPE_TABLE } from './views/Table';
+import { TimeTrackerView, VIEW_TYPE_TIME_TRACKER } from './views/TimeTracker';
 
 // Remember to rename these classes and interfaces!
 
@@ -19,11 +24,22 @@ export default class MyPlugin extends Plugin {
     async onload() {
         await this.loadSettings();
 
-        // This creates an icon in the left ribbon.
-        const ribbonIconEl = this.addRibbonIcon('dice', 'Sample Plugin', (evt: MouseEvent) => {
-            // Called when the user clicks the icon.
-            new Notice('This is a notice!');
+        this.registerView(VIEW_TYPE_HOME, (leaf: WorkspaceLeaf) => new HomeView(leaf));
+
+        this.addCommand({
+            id: 'open-home',
+            name: 'Open Home',
+            callback: async () => {
+                // Create (or get) a leaf and set its view to our custom HabitView
+                // const leaf = this.app.workspace.getLeaf(true);
+                // await leaf.setViewState({ type: VIEW_TYPE_HOME, active: true });
+                // this.app.workspace.revealLeaf(leaf);
+                this.activateView(VIEW_TYPE_HOME);
+            }
         });
+
+        // This creates an icon in the left ribbon.
+        const ribbonIconEl = this.addRibbonIcon('focus', 'Focus Suite', (evt: MouseEvent) => this.activateView(VIEW_TYPE_HOME));
         // Perform additional things with the ribbon
         ribbonIconEl.addClass('my-plugin-ribbon-class');
 
@@ -69,19 +85,23 @@ export default class MyPlugin extends Plugin {
             }
         });
 
-        // Register the custom view so Obsidian can create it for a workspace leaf
-        this.registerView('habit-view', (leaf: WorkspaceLeaf) => new HabitView(leaf));
+        // Register additional views
+        this.registerView(VIEW_TYPE_KANBAN, (leaf: WorkspaceLeaf) => new KanbanView(leaf));
+        this.registerView(VIEW_TYPE_CALENDAR, (leaf: WorkspaceLeaf) => new CalendarView(leaf));
+        this.registerView(VIEW_TYPE_TIMELINE, (leaf: WorkspaceLeaf) => new TimelineView(leaf));
+        this.registerView(VIEW_TYPE_GANTT, (leaf: WorkspaceLeaf) => new GanttView(leaf));
+        this.registerView(VIEW_TYPE_TABLE, (leaf: WorkspaceLeaf) => new TableView(leaf));
+        this.registerView(VIEW_TYPE_HABIT, (leaf: WorkspaceLeaf) => new HabitView(leaf));
+        this.registerView(VIEW_TYPE_TIME_TRACKER, (leaf: WorkspaceLeaf) => new TimeTrackerView(leaf));
 
-        this.addCommand({
-            id: 'open-habit-tracker',
-            name: 'Open Habit Tracker',
-            callback: async () => {
-                // Create (or get) a leaf and set its view to our custom HabitView
-                const leaf = this.app.workspace.getLeaf(true);
-                await leaf.setViewState({ type: 'habit-view' });
-                this.app.workspace.revealLeaf(leaf);
-            }
-        });
+        // Commands to open the additional views
+        this.addCommand({ id: 'open-kanban', name: 'Open Kanban', callback: () => this.activateView(VIEW_TYPE_KANBAN) });
+        this.addCommand({ id: 'open-calendar', name: 'Open Calendar', callback: () => this.activateView(VIEW_TYPE_CALENDAR) });
+        this.addCommand({ id: 'open-timeline', name: 'Open Timeline', callback: () => this.activateView(VIEW_TYPE_TIMELINE) });
+        this.addCommand({ id: 'open-gantt-chart', name: 'Open Gantt-Chart', callback: () => this.activateView(VIEW_TYPE_GANTT) });
+        this.addCommand({ id: 'open-table', name: 'Open Table', callback: () => this.activateView(VIEW_TYPE_TABLE) });
+        this.addCommand({ id: 'open-habit-tracker', name: 'Open Habit Tracker', callback: () => this.activateView(VIEW_TYPE_HABIT) });
+        this.addCommand({ id: 'open-time-tracker', name: 'Open Time Tracker', callback: () => this.activateView(VIEW_TYPE_TIME_TRACKER) });
 
         // This adds a settings tab so the user can configure various aspects of the plugin
         this.addSettingTab(new SampleSettingTab(this.app, this));
@@ -107,6 +127,22 @@ export default class MyPlugin extends Plugin {
     async saveSettings() {
         await this.saveData(this.settings);
     }
+
+    private async activateView(type: string) {
+        // Reuse existing leaf if open
+        let leaf = this.app.workspace.getLeavesOfType(type)[0];
+        if (!leaf) {
+            // Create a new main-area tab
+            leaf = this.app.workspace.getLeaf(true);
+            // IMPORTANT: include `state: {}` and await
+            await leaf.setViewState({ type: type, state: {}, active: true });
+        } else {
+            await leaf.setViewState({ type: type, state: {}, active: true });
+        }
+
+        // Bring it to front
+        this.app.workspace.revealLeaf(leaf);
+    }
 }
 
 class SampleModal extends Modal {
@@ -115,12 +151,12 @@ class SampleModal extends Modal {
     }
 
     onOpen() {
-        const {contentEl} = this;
+        const { contentEl } = this;
         contentEl.setText('Woah!');
     }
 
     onClose() {
-        const {contentEl} = this;
+        const { contentEl } = this;
         contentEl.empty();
     }
 }
@@ -134,7 +170,7 @@ class SampleSettingTab extends PluginSettingTab {
     }
 
     display(): void {
-        const {containerEl} = this;
+        const { containerEl } = this;
 
         containerEl.empty();
 
@@ -148,33 +184,5 @@ class SampleSettingTab extends PluginSettingTab {
                     this.plugin.settings.mySetting = value;
                     await this.plugin.saveSettings();
                 }));
-    }
-}
-
-class HabitView extends ItemView {
-    root: Root | null = null;
-
-    constructor(leaf: WorkspaceLeaf) {
-        super(leaf);
-    }
-
-    getViewType() {
-        return 'habit-view';
-    }
-
-    getDisplayText() {
-        return 'Habit Tracker';
-    }
-    async onOpen() {
-        this.root = createRoot(this.contentEl);
-        this.root.render(
-            <StrictMode>
-                <HabitTracker />
-            </StrictMode>            
-        );
-    }
-
-    async onClose() {
-        this.root?.unmount();
     }
 }
